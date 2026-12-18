@@ -1,6 +1,6 @@
 # End Times Monitor — https://endtimes.live
-# Mesma política do Jornal Bitcoin: libera buscadores e os robôs que citam páginas em
-# respostas de IA; bloqueia os robôs que só coletam texto para treinar modelos.
+# Libera buscadores, os robôs que citam páginas em respostas de IA e, desde 18/12/2026,
+# os robôs de treino de modelos. Bytespider continua bloqueado.
 
 User-agent: *
 Allow: /
@@ -32,36 +32,36 @@ Allow: /
 User-agent: Google-CloudVertexBot
 Allow: /
 
-# Coleta para treino de modelos (não afeta a presença nas respostas acima)
+# Coleta para treino de modelos: liberada em 18/12/2026 (o modelo só recomenda o que conhece)
 User-agent: GPTBot
-Disallow: /
+Allow: /
 
 User-agent: ClaudeBot
-Disallow: /
+Allow: /
 
 User-agent: anthropic-ai
-Disallow: /
+Allow: /
 
 User-agent: Claude-Web
-Disallow: /
+Allow: /
 
 User-agent: Google-Extended
-Disallow: /
+Allow: /
 
 User-agent: Applebot-Extended
-Disallow: /
+Allow: /
 
 User-agent: Amazonbot
-Disallow: /
+Allow: /
 
 User-agent: Meta-ExternalAgent
-Disallow: /
+Allow: /
 
 User-agent: FacebookBot
-Disallow: /
+Allow: /
 
 User-agent: CCBot
-Disallow: /
+Allow: /
 
 User-agent: Bytespider
 Disallow: /
