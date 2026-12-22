@@ -1,6 +1,6 @@
 // Testes das páginas estáticas de SEO (lib/seo/pages.ts).
 // Rodar: npx tsx tests/test-seo.ts
-import { seoFiles, HISTORY_CSV } from '../lib/seo/pages';
+import { seoFiles, HISTORY_CSV, homeRootHtml } from '../lib/seo/pages';
 import { clipDescription, withBrand, TITLE_MAX, DESCRIPTION_MAX } from '../lib/seo/limits';
 import type { SignsHistoryEntry } from '../lib/signs/types';
 import { signInfoPath } from '../lib/seo/slugs';
@@ -58,6 +58,19 @@ check('CSV: cabeçalho e linhas', withHist[HISTORY_CSV].split('\n').slice(0, 2),
 check('sitemap: histórico com lastmod da última leitura', withHist['sitemap.xml'].includes('<loc>https://endtimes.live/sinais/historico/</loc><lastmod>2026-10-07</lastmod>'), true);
 check('hub linka o histórico só quando ele existe', [withHist['sinais/index.html'].includes('/sinais/historico/'), files['sinais/index.html'].includes('/sinais/historico/')], [true, false]);
 check('histórico: terremotos 1 dia acima do percentil 90', withHist['sinais/historico/index.html'].includes('Terremotos</a>: 1 dia<'), true);
+
+// Leituras nas páginas de sinal e texto da página inicial (22/12/2026)
+check('sinal: leituras recentes com contagem acima do percentil 90', withHist['sinais/terremotos/index.html'].includes('acima do percentil 90 em 1 de 2 leituras'), true);
+check('sinal: leitura mais recente primeiro', /07\/10\/2026<\/td><td>80<\/td><\/tr>\n<tr><td>06\/10\/2026/.test(withHist['sinais/terremotos/index.html']), true);
+check('sinal sem série medida avisa', withHist['sinais/perseguicao/index.html'].includes('Ainda não há leituras'), true);
+check('sinal sem histórico não mostra leituras', files['sinais/terremotos/index.html'].includes('Leituras recentes'), false);
+const home = homeRootHtml(history);
+const words = home.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;
+check('home: mais de 200 palavras de texto', words > 200, true);
+check('home: um h1 só', (home.match(/<h1>/g) || []).length, 1);
+check('home: última leitura do Ω', [home.includes('on 2026-10-07: level 4 of 5'), home.includes('em 07/10/2026: nível 4 de 5')], [true, true]);
+check('home: linka os 18 sinais e os 2 históricos', (home.match(/href="\/(sinais|en\/signs)\/[a-z-]+\/"/g) || []).length, 20);
+check('home sem histórico não cita leitura', homeRootHtml().includes('Ω reading'), false);
 
 let titleOk = true, descOk = true;
 for (const f of allPagesH) {

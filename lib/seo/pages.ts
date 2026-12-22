@@ -99,6 +99,15 @@ const COPY = {
         csvNote: 'Colunas: data (UTC), nível do Ω (1 a 5) e o percentil de cada sinal (0 a 100; vazio quando o sinal não tem série medida).',
         historyMethod: 'O percentil diz onde a leitura do dia fica no histórico da própria fonte: 90 significa que só 10% das leituras passadas foram maiores. A série começa quando o painel começou a gravar as leituras; os dados das fontes vão muito mais para trás.',
         builtAt: (d: string) => `Dados até ${d}. Esta página é atualizada a cada publicação do site; o valor do dia está no painel ao vivo.`,
+        readings: 'Leituras recentes', percentile: 'Percentil',
+        readingsIntro: (above: number, measured: number, from: string) => `Desde ${from}, este sinal ficou acima do percentil ${ANOMALY_PERCENTILE} em ${above} de ${measured} leituras diárias.`,
+        readingsNone: 'Ainda não há leituras diárias gravadas deste sinal.',
+        homeTitle: 'End Times Monitor: mapa ao vivo e os sinais dos tempos',
+        homeIntro: [
+            'O End Times Monitor é um painel ao vivo que acompanha eventos do mundo à luz da profecia bíblica. O mapa mostra guerras, terremotos, desastres naturais, surtos de doenças, tempestades solares e notícias, coletados de fontes públicas a cada 5 minutos.',
+            'Ao lado do mapa, o índice Ω compara os sinais que Jesus descreveu em Mateus 24 e Lucas 21 com dados públicos de cada um e mostra quando vários fogem do próprio histórico ao mesmo tempo. É um painel de vigilância, não uma previsão de datas.',
+        ],
+        homeLatest: (d: string, level: number | null) => level ? `Última leitura gravada do Ω, em ${d}: nível ${level} de 5.` : `Última leitura gravada, em ${d}: Ω sem dados suficientes.`,
     },
     en: {
         htmlLang: 'en', ogLocale: 'en_US', bible: 'KJV', t: en,
@@ -146,6 +155,15 @@ const COPY = {
         csvNote: 'Columns: date (UTC), Ω level (1 to 5) and the percentile of each sign (0 to 100; empty when the sign has no measured series).',
         historyMethod: 'The percentile tells where the day’s reading sits in the source’s own history: 90 means only 10% of past readings were higher. The series starts when the dashboard began storing readings; the source data goes back much further.',
         builtAt: (d: string) => `Data up to ${d}. This page is refreshed on every site release; today’s value is on the live dashboard.`,
+        readings: 'Recent readings', percentile: 'Percentile',
+        readingsIntro: (above: number, measured: number, from: string) => `Since ${from}, this sign was above the ${ANOMALY_PERCENTILE}th percentile in ${above} of ${measured} daily readings.`,
+        readingsNone: 'No daily readings of this sign have been stored yet.',
+        homeTitle: 'End Times Monitor: live map and the signs of the times',
+        homeIntro: [
+            'End Times Monitor is a live dashboard that follows world events in the light of Bible prophecy. The map shows wars, earthquakes, natural disasters, disease outbreaks, solar storms and news, collected from public sources every 5 minutes.',
+            'Next to the map, the Ω index compares the signs Jesus described in Matthew 24 and Luke 21 with public data for each one and shows when several depart from their own history at the same time. It is a watch dashboard, not a date prediction.',
+        ],
+        homeLatest: (d: string, level: number | null) => level ? `Latest stored Ω reading, on ${d}: level ${level} of 5.` : `Latest stored reading, on ${d}: not enough data for Ω.`,
     },
 };
 
@@ -285,7 +303,7 @@ ${c.faq.map(([q, a]) => `<h2>${esc(q)}</h2>\n<p>${esc(a)}</p>`).join('\n')}`;
     };
 }
 
-function signPage(lang: Lang, id: SignId): PageSpec {
+function signPage(lang: Lang, id: SignId, history: SignsHistoryEntry[]): PageSpec {
     const c = COPY[lang];
     const other: Lang = lang === 'pt' ? 'en' : 'pt';
     const it = c.t.signs.items[id];
@@ -303,6 +321,7 @@ ${verse(lang, id)}
 <p>${c.source}: <a href="${srcUrl}" rel="noopener">${esc(srcName)}</a></p>
 <h2>${c.method}</h2>
 <p>${esc(c.t.signs.method)}</p>
+${readings(lang, id, history)}
 <p>→ <a href="${c.signPath(SLUGS[lang][next])}">${esc(c.t.signs.items[next].name)}</a></p>`;
     return {
         lang, path, altPath: COPY[other].signPath(SLUGS[other][id]),
@@ -317,6 +336,25 @@ ${verse(lang, id)}
         }],
         body,
     };
+}
+
+const READINGS_SHOWN = 7;
+
+/** Leituras diárias gravadas do sinal (signs-history.json). Sem histórico, a seção não sai. */
+function readings(lang: Lang, id: SignId, history: SignsHistoryEntry[]): string {
+    if (!history.length) return '';
+    const c = COPY[lang];
+    const measured = history.filter(h => typeof h.percentiles[id] === 'number');
+    if (!measured.length) return `<h2>${c.readings}</h2>\n<p>${esc(c.readingsNone)}</p>`;
+    const above = measured.filter(h => (h.percentiles[id] as number) >= ANOMALY_PERCENTILE).length;
+    const rows = measured.slice(-READINGS_SHOWN).reverse()
+        .map(h => `<tr><td>${fmtDate(lang, h.date)}</td><td>${h.percentiles[id]}</td></tr>`).join('\n');
+    return `<h2>${c.readings}</h2>
+<p>${esc(c.readingsIntro(above, measured.length, fmtDate(lang, measured[0].date)))} <a href="${c.historyPath}">${esc(c.history)}</a>.</p>
+<table>
+<tr><th>${c.date}</th><th>${c.percentile}</th></tr>
+${rows}
+</table>`;
 }
 
 function aboutPage(lang: Lang): PageSpec {
@@ -417,7 +455,7 @@ ${rows}
 function allPages(history: SignsHistoryEntry[] = []): PageSpec[] {
     const withHistory = history.length > 0;
     return (['pt', 'en'] as Lang[]).flatMap(lang => [
-        hubPage(lang, withHistory), ...SIGN_ORDER.map(id => signPage(lang, id)), aboutPage(lang),
+        hubPage(lang, withHistory), ...SIGN_ORDER.map(id => signPage(lang, id, history)), aboutPage(lang),
         ...(withHistory ? [historyPage(lang, history)] : []),
     ]);
 }
@@ -460,6 +498,27 @@ function llmsTxt(withHistory: boolean): string {
         ...SIGN_ORDER.map(id => line('pt', id)),
         '',
     ].join('\n');
+}
+
+/** Texto da página inicial em HTML puro, dentro do <div id="root">: robôs que não rodam
+ *  JavaScript passam a ler o que o painel é. O React substitui esse conteúdo ao montar. */
+export function homeRootHtml(history: SignsHistoryEntry[] = []): string {
+    const last = history[history.length - 1];
+    const section = (lang: Lang) => {
+        const c = COPY[lang];
+        const signs = SIGN_ORDER.map(id => `<li><a href="${c.signPath(SLUGS[lang][id])}">${esc(c.t.signs.items[id].name)}</a> (${esc(c.t.signs.items[id].ref)})</li>`).join('');
+        return `<section lang="${c.htmlLang}">
+<h${lang === 'en' ? 1 : 2}>${esc(c.homeTitle)}</h${lang === 'en' ? 1 : 2}>
+${c.homeIntro.map(t => `<p>${esc(t)}</p>`).join('\n')}
+${last ? `<p>${esc(c.homeLatest(fmtDate(lang, last.date), last.omega))} <a href="${c.historyPath}">${esc(c.history)}</a></p>` : ''}
+<ul>${signs}</ul>
+<p><a href="${c.hubPath}">${c.allSigns}</a> · <a href="${c.aboutPath}">${c.about}</a></p>
+</section>`;
+    };
+    return `<div style="max-width:760px;margin:0 auto;padding:24px 16px;background:#050505;color:#e5e7eb;font:16px/1.6 system-ui,sans-serif">
+${section('en')}
+${section('pt')}
+</div>`;
 }
 
 /** Arquivos gerados no build: caminho dentro de dist → conteúdo. O histórico do Ω
